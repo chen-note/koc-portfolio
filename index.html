@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 辅助 KOC 内容审核工作台 · 项目作品集</title>
+<meta name="description" content="AI 辅助 KOC 内容审核工作台：项目介绍、业务痛点、工作流程与效果、产品演示。">
+<style>
+/* ============================================================
+   Design Tokens —— 与正式工作台 .streamlit/config.toml 完全一致
+   ============================================================ */
+:root{
+  --bg:#F4F4F2; --surface:#FFFFFF; --surface-2:#FAFAF8; --surface-3:#F0F0EC;
+  --ink:#16181C; --ink-2:#43484F; --ink-3:#7C838B; --ink-4:#A8AEB5;
+  --line:#E2E3DD; --line-2:#EDEEE8;
+  --brand:#C7000B; --primary:#1A1D21; --on-primary:#FFFFFF;
+  --ok:#1B7A4F;   --ok-bg:#E9F4ED;   --ok-line:#BFDECB;
+  --warn:#8F5C0E; --warn-bg:#FBF1DF; --warn-line:#E8D2A8;
+  --bad:#A62B2B;  --bad-bg:#FBEBEA;  --bad-line:#E8C2C1;
+  --info:#2A5A8C; --info-bg:#EAF1F8; --info-line:#C2D5E8;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",
+         "Microsoft YaHei",system-ui,sans-serif;
+}
+html[data-theme="dark"]{
+  --bg:#0F1114; --surface:#171A1E; --surface-2:#1C2025; --surface-3:#22272D;
+  --ink:#EFEFEA; --ink-2:#B7BDC4; --ink-3:#868D96; --ink-4:#5F666D;
+  --line:#2A2F35; --line-2:#21262B;
+  --brand:#FF4D5A; --primary:#EFEFEA; --on-primary:#16181C;
+  --ok:#63D3A3;   --ok-bg:rgba(99,211,163,.13);   --ok-line:rgba(99,211,163,.3);
+  --warn:#E5B25C; --warn-bg:rgba(229,178,92,.13); --warn-line:rgba(229,178,92,.3);
+  --bad:#F08A8A;  --bad-bg:rgba(240,138,138,.13); --bad-line:rgba(240,138,138,.3);
+  --info:#82B4E8; --info-bg:rgba(130,180,232,.13);--info-line:rgba(130,180,232,.3);
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:15px; line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit; color:inherit; cursor:pointer; background:none; border:none; padding:0}
+a{color:inherit; text-decoration:none}
+svg{display:block; flex:none}
+code{font-family:var(--mono); font-size:.9em}
+
+/* ============================================================ 顶部导航 */
+.topnav{
+  position:sticky; top:0; z-index:100;
+  background:color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.topnav-in{
+  max-width:1120px; margin:0 auto; padding:0 28px;
+  height:56px; display:flex; align-items:center; gap:24px;
+}
+.brand{display:flex; align-items:center; gap:9px; flex:none}
+.brand .mark{
+  width:24px; height:24px; border-radius:6px; background:var(--brand);
+  display:grid; place-items:center;
+}
+.brand .mark svg{width:13px; height:13px; stroke:#fff; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.brand b{font-size:13.5px; font-weight:600; letter-spacing:.01em}
+.navlinks{display:flex; gap:2px; overflow-x:auto; scrollbar-width:none}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{
+  font-size:13px; color:var(--ink-3); padding:5px 11px; border-radius:6px;
+  white-space:nowrap; transition:.13s;
+}
+.navlinks a:hover{color:var(--ink); background:var(--surface-3)}
+.nav-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+.iconbtn{
+  width:32px; height:32px; border-radius:6px; display:grid; place-items:center;
+  color:var(--ink-3); border:1px solid var(--line); transition:.13s;
+}
+.iconbtn:hover{color:var(--ink); border-color:var(--ink-4)}
+.iconbtn svg{width:14px; height:14px; stroke:currentColor; fill:none;
+  stroke-width:1.7; stroke-linecap:round}
+
+/* ============================================================ 布局 */
+.wrap{max-width:1120px; margin:0 auto; padding:0 28px}
+section{padding:76px 0; border-top:1px solid var(--line-2)}
+section:first-of-type{border-top:none}
+.sec-label{
+  display:flex; align-items:baseline; gap:11px; margin-bottom:26px;
+}
+.sec-label .n{
+  font-family:var(--mono); font-size:11.5px; font-weight:600;
+  color:var(--brand); letter-spacing:.06em;
+}
+.sec-label h2{
+  margin:0; font-size:21px; font-weight:600; letter-spacing:-.01em; line-height:1.4;
+}
+.sec-label .note{font-size:12.5px; color:var(--ink-4); padding-left:2px}
+.lead{font-size:15px; color:var(--ink-2); max-width:60em; margin:0 0 28px}
+
+/* ============================================================ 01 首屏 */
+.hero{padding:72px 0 64px}
+.hero-flag{
+  display:inline-flex; align-items:center; gap:7px;
+  font-size:12px; font-weight:500; color:var(--ok);
+  background:var(--ok-bg); border:1px solid var(--ok-line);
+  border-radius:99px; padding:4px 12px; margin-bottom:22px;
+}
+.hero-flag .d{width:5px; height:5px; border-radius:50%; background:currentColor}
+.hero h1{
+  margin:0 0 18px; font-size:39px; line-height:1.28; font-weight:650;
+  letter-spacing:-.025em; max-width:26em;
+}
+.hero h1 em{font-style:normal; color:var(--brand)}
+.hero-rule{width:56px;height:2px;background:var(--brand);border-radius:2px;margin:0 0 22px}
+.hero-sub{
+  font-size:16px; line-height:1.85; color:var(--ink-2);
+  max-width:38em; margin:0 0 30px;
+}
+.hero-cta{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:44px}
+.btn{
+  display:inline-flex; align-items:center; gap:7px;
+  height:38px; padding:0 18px; border-radius:6px;
+  font-size:13.5px; font-weight:500; border:1px solid transparent; transition:.13s;
+}
+.btn svg{width:14px; height:14px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.btn-primary{background:var(--primary); color:var(--on-primary)}
+.btn-primary:hover{opacity:.86}
+.btn-ghost{background:var(--surface); border-color:var(--line); color:var(--ink-2)}
+.btn-ghost:hover{border-color:var(--ink-4); color:var(--ink)}
+
+/* 数字条 */
+.figures{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+  background:var(--line); border:1px solid var(--line);
+  border-radius:12px; overflow:hidden;
+}
+.fig{background:var(--surface); padding:20px 22px 18px}
+.fig .v{
+  font-family:var(--mono); font-size:30px; font-weight:600;
+  letter-spacing:-.035em; line-height:1.1;
+}
+.fig .v small{font-size:13px; font-weight:500; color:var(--ink-3);
+  letter-spacing:0; margin-left:3px}
+.fig .k{font-size:12px; color:var(--ink-3); margin-top:5px}
+
+/* ============================================================ 02 问题 */
+.probs{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.prob{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:10px; padding:20px 22px;
+}
+.prob .tag{
+  font-family:var(--mono); font-size:11px; font-weight:600;
+  color:var(--bad); letter-spacing:.05em; margin-bottom:9px;
+}
+.prob h3{margin:0 0 7px; font-size:14.5px; font-weight:600; line-height:1.5}
+.prob p{margin:0; font-size:13px; line-height:1.75; color:var(--ink-2)}
+
+/* ============================================================ 03 流程 */
+.flow{
+  display:grid; grid-template-columns:1fr 46px 1fr 46px 1fr;
+  align-items:stretch; gap:0;
+}
+.flow-step{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:10px; padding:22px 20px 20px;
+}
+.flow-step .n{
+  font-family:var(--mono); font-size:11px; font-weight:600;
+  color:var(--ink-4); letter-spacing:.08em; margin-bottom:11px;
+}
+.flow-step h3{margin:0 0 8px; font-size:14.5px; font-weight:600; line-height:1.45}
+.flow-step p{margin:0; font-size:12.5px; line-height:1.75; color:var(--ink-2)}
+.flow-step .out{
+  margin-top:13px; padding-top:11px; border-top:1px solid var(--line-2);
+  font-size:11.5px; color:var(--ink-3); line-height:1.7;
+}
+.flow-arrow{
+  display:grid; place-items:center; color:var(--ink-4);
+}
+.flow-arrow svg{width:16px; height:16px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+/* 三层结构条 */
+.tiers{
+  display:flex; gap:10px; margin-top:18px;
+}
+.tier{
+  border:1px solid; border-radius:8px; padding:11px 14px;
+}
+.tier b{display:block; font-size:12.5px; font-weight:600}
+.tier span{display:block; font-size:11.5px; opacity:.85; margin-top:2px}
+.tier.core{flex:4; color:var(--bad); background:var(--bad-bg); border-color:var(--bad-line)}
+.tier.qual{flex:8; color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line)}
+.tier.spec{flex:2; color:var(--info); background:var(--info-bg); border-color:var(--info-line)}
+
+/* ============================================================ 04 决策 */
+.decisions{display:flex; flex-direction:column; gap:0}
+.dec{
+  display:grid; grid-template-columns:64px 1fr;
+  gap:24px; padding:26px 0; border-bottom:1px solid var(--line-2);
+}
+.dec:first-child{padding-top:0}
+.dec:last-child{border-bottom:none; padding-bottom:0}
+.dec-n{
+  font-family:var(--mono); font-size:13px; font-weight:600;
+  color:var(--ink-4); letter-spacing:.04em; padding-top:2px;
+}
+.dec-body h3{
+  margin:0 0 11px; font-size:16px; font-weight:600;
+  line-height:1.5; letter-spacing:-.005em;
+}
+.dec-row{
+  display:grid; grid-template-columns:52px 1fr; gap:14px;
+  font-size:13.5px; line-height:1.8; padding:3px 0;
+}
+.dec-row .lb{
+  font-size:11.5px; color:var(--ink-4); font-weight:600;
+  letter-spacing:.05em; padding-top:3px;
+}
+.dec-row .tx{color:var(--ink-2)}
+.dec-row .tx strong{color:var(--ink); font-weight:600}
+
+/* ============================================================ 05 Demo */
+/* 矩阵要放 15 列，需要比正文更宽，所以这一块突破 wrap 的宽度限制 */
+.demo-grid{
+  display:grid; grid-template-columns:minmax(0,1fr) 336px;
+  gap:22px; align-items:start;
+  width:calc(100% + 112px); margin-left:-56px;
+}
+/* grid 项目默认 min-width:auto，会被表格 min-width 撑开，必须归零 */
+.demo-grid > *{min-width:0}
+@media (max-width:1279px){
+  .demo-grid{width:100%; margin-left:0; grid-template-columns:1fr; gap:18px}
+}
+.matrix-card{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; overflow:hidden;
+}
+.matrix-tools{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  padding:13px 16px; border-bottom:1px solid var(--line-2);
+  background:var(--surface-2);
+}
+.matrix-tools .ttl{font-size:13px; font-weight:600}
+.matrix-tools .sp{flex:1}
+.seg{display:flex; background:var(--surface-3); border-radius:6px; padding:2px; gap:2px}
+.seg button{
+  font-size:11.5px; color:var(--ink-3); padding:3px 9px; border-radius:4px;
+  transition:.12s; white-space:nowrap;
+}
+.seg button.on{background:var(--surface); color:var(--ink); font-weight:600;
+  box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mx-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+table.mx{border-collapse:separate; border-spacing:0; width:100%; min-width:640px; font-size:12px}
+.mx thead th{
+  background:var(--surface-2); color:var(--ink-3);
+  font-size:10px; font-weight:600; letter-spacing:.03em;
+  padding:7px 3px; text-align:center; white-space:nowrap;
+  border-bottom:1px solid var(--line);
+}
+.mx thead th.lvl{font-size:9.5px; font-weight:700; letter-spacing:.06em}
+.mx thead th.lvl.core{background:var(--bad-bg); color:var(--bad)}
+.mx thead th.lvl.qual{background:var(--warn-bg); color:var(--warn)}
+.mx thead th.lvl.spec{background:var(--info-bg); color:var(--info)}
+.mx tbody td{
+  padding:5px 3px; text-align:center; border-bottom:1px solid var(--line-2);
+}
+.mx tbody tr:last-child td{border-bottom:none}
+.mx tbody tr:hover td{background:var(--surface-2)}
+.mx .sl{
+  position:sticky; left:0; background:var(--surface); text-align:left;
+  padding-left:13px; min-width:74px; border-right:1px solid var(--line);
+}
+.mx .sl2{
+  position:sticky; left:74px; background:var(--surface); text-align:left;
+  min-width:106px; border-right:1px solid var(--line);
+  box-shadow:5px 0 7px -6px rgba(0,0,0,.1);
+}
+.mx tbody tr:hover .sl, .mx tbody tr:hover .sl2{background:var(--surface-2)}
+.mx thead .sl, .mx thead .sl2{background:var(--surface-2)}
+.mx .sid{font-family:var(--mono); font-size:10.5px; color:var(--ink-2)}
+.cell{
+  display:inline-grid; place-items:center; width:22px; height:19px;
+  border-radius:4px; font-size:10.5px; font-weight:700;
+  border:1px solid; cursor:pointer; transition:.1s;
+}
+.cell:hover{transform:scale(1.09)}
+.cell.pass{color:var(--ok);   background:var(--ok-bg);   border-color:var(--ok-line)}
+.cell.fail{color:var(--bad);  background:var(--bad-bg);  border-color:var(--bad-line)}
+.cell.wait{color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line)}
+.cell.na{color:var(--ink-3);  background:var(--surface-3); border-color:var(--line)}
+.cell.sel{outline:2px solid var(--primary); outline-offset:1px}
+.mx-legend{
+  display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+  padding:10px 16px; border-top:1px solid var(--line-2);
+  font-size:11px; color:var(--ink-3); background:var(--surface-2);
+}
+.mx-legend .k{display:inline-flex; align-items:center; gap:4px}
+.mx-legend .cell{width:17px; height:15px; font-size:9px; cursor:default}
+.mx-legend .cell:hover{transform:none}
+
+/* 右侧详情面板 */
+.panel{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; padding:18px 20px;
+}
+.panel-hd{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  padding-bottom:13px; border-bottom:1px solid var(--line-2); margin-bottom:15px;
+}
+.panel-hd .code{
+  font-family:var(--mono); font-size:10.5px; color:var(--ink-3);
+  background:var(--surface-3); border-radius:4px; padding:1.5px 6px;
+}
+.panel-hd h4{margin:0; font-size:13.5px; font-weight:600}
+.panel-hd .cnt{margin-left:auto; font-size:11px; color:var(--ink-4)}
+.pill{
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11px; font-weight:600; padding:2px 8px;
+  border-radius:5px; border:1px solid transparent; white-space:nowrap;
+}
+.pill i{width:5px; height:5px; border-radius:50%; background:currentColor; display:block}
+.p-bad{color:var(--bad); background:var(--bad-bg); border-color:var(--bad-line)}
+.p-warn{color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line)}
+.p-ok{color:var(--ok); background:var(--ok-bg); border-color:var(--ok-line)}
+.fl{
+  display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-4); font-weight:600; margin:13px 0 5px;
+}
+.fl:first-of-type{margin-top:0}
+.ev{
+  margin:0; font-size:12px; line-height:1.78; color:var(--ink-2);
+  background:var(--surface-2); border-left:2px solid var(--line);
+  border-radius:0 4px 4px 0; padding:8px 11px;
+}
+.sg{
+  margin:0; font-size:12px; line-height:1.78; color:var(--ink);
+  background:var(--ok-bg); border-left:2px solid var(--ok);
+  border-radius:0 4px 4px 0; padding:8px 11px;
+}
+html[data-theme="dark"] .sg{color:var(--ink-2)}
+
+/* 录屏播放器 */
+.rec-video{
+  margin-top:22px; border:1px solid var(--line);
+  border-radius:12px; overflow:hidden; background:var(--surface);
+}
+.rec-video-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:11px 15px; border-bottom:1px solid var(--line-2);
+  background:var(--surface);
+}
+.rec-video-bar .lv{display:flex; align-items:center; gap:9px; min-width:0}
+.rec-video-bar .dot{width:7px; height:7px; border-radius:50%; background:var(--brand); flex:none}
+.rec-video-bar .ttl{font-size:12.5px; font-weight:600; color:var(--ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rec-video-bar .tag{font-family:var(--mono); font-size:10px; color:var(--ink-3);
+  border:1px solid var(--line); border-radius:4px; padding:2px 7px; flex:none}
+.rec-video .rec-media{display:block; width:100%; height:auto; background:#000; object-fit:contain}
+.rec-video-note{
+  padding:11px 15px; border-top:1px solid var(--line-2);
+  font-size:11.5px; color:var(--ink-3); line-height:1.7;
+  background:var(--surface);
+}
+
+/* ============================================================ 06 边界 */
+.limits{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:32px}
+.limit{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:10px; padding:19px 20px;
+}
+.limit .lb{
+  font-size:11px; font-weight:600; letter-spacing:.05em;
+  color:var(--ink-4); margin-bottom:8px;
+}
+.limit h3{margin:0 0 7px; font-size:14px; font-weight:600; line-height:1.5}
+.limit p{margin:0; font-size:12.5px; line-height:1.75; color:var(--ink-2)}
+
+/* 案例 */
+.case{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; overflow:hidden;
+}
+.case-hd{
+  padding:20px 24px; border-bottom:1px solid var(--line-2);
+  background:var(--surface-2);
+}
+.case-hd .tag{
+  display:inline-block; font-family:var(--mono); font-size:10.5px;
+  font-weight:600; color:var(--brand); letter-spacing:.05em; margin-bottom:8px;
+}
+.case-hd h3{margin:0; font-size:16px; font-weight:600; line-height:1.5}
+.case-bd{padding:22px 24px}
+.case-step{
+  display:grid; grid-template-columns:74px 1fr; gap:18px;
+  padding:13px 0; border-bottom:1px solid var(--line-2);
+}
+.case-step:last-child{border-bottom:none; padding-bottom:0}
+.case-step:first-child{padding-top:0}
+.case-step .lb{
+  font-size:11.5px; font-weight:600; color:var(--ink-4);
+  letter-spacing:.05em; padding-top:2px;
+}
+.case-step .tx{font-size:13.5px; line-height:1.8; color:var(--ink-2)}
+.case-step .tx strong{color:var(--ink); font-weight:600}
+.case-step .tx em{
+  font-style:normal; background:var(--bad-bg); color:var(--bad);
+  padding:0 4px; border-radius:3px; font-size:12.5px;
+}
+.case-step .tx ins{
+  text-decoration:none; background:var(--ok-bg); color:var(--ok);
+  padding:0 4px; border-radius:3px; font-size:12.5px;
+}
+
+/* ============================================================ 页脚 */
+footer{
+  border-top:1px solid var(--line); padding:36px 0 48px;
+  font-size:12.5px; color:var(--ink-3);
+}
+.foot-in{display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start}
+.foot-in .col{flex:1; min-width:180px}
+.foot-in .col b{
+  display:block; font-size:11px; font-weight:600; color:var(--ink-4);
+  letter-spacing:.06em; text-transform:uppercase; margin-bottom:7px;
+}
+.foot-in .col span{display:block; line-height:1.9}
+.foot-note{
+  margin-top:24px; padding-top:18px; border-top:1px solid var(--line-2);
+  font-size:11.5px; color:var(--ink-4); line-height:1.8; max-width:70em;
+}
+
+/* ============================================================ 响应式 */
+@media (max-width:960px){
+  .figures{grid-template-columns:repeat(2,1fr)}
+  .probs,.limits{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr; gap:0}
+  .flow-arrow{padding:10px 0; transform:rotate(90deg)}
+  .dec{grid-template-columns:1fr; gap:10px}
+  .hero h1{font-size:31px}
+  .tiers{flex-direction:column}
+}
+@media (max-width:720px){
+  .wrap,.topnav-in{padding:0 18px}
+  .navlinks{display:none}
+  section{padding:52px 0}
+  .hero{padding:48px 0 40px}
+  .hero h1{font-size:27px}
+  .hero-sub{font-size:15px}
+  .case-step{grid-template-columns:1fr; gap:4px}
+  .dec-row{grid-template-columns:1fr; gap:2px}
+}
+
+/* 两段式业务流程图：固定横版，窄屏横向滚动，不折叠成竖排 */
+.flow-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:24px;padding-bottom:6px}
+.flow-scroll::-webkit-scrollbar{height:6px}
+.flow-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.process-flow{display:grid;grid-template-columns:minmax(198px,1fr) 34px minmax(198px,1fr) 34px minmax(198px,1fr) 34px minmax(198px,1fr);align-items:stretch;gap:0;min-width:960px}
+.flow-hint{display:none;font-size:11px;color:var(--ink-4);margin:6px 0 0;text-align:center;letter-spacing:.02em}
+.process-step{position:relative;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 17px 17px}
+.process-step-last{border-color:var(--line);background:var(--surface-2)}
+.step-no{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-4);letter-spacing:.06em;margin-bottom:12px}
+.step-type{display:inline-block;font-size:10.5px;line-height:1.5;font-weight:600;color:var(--ink-3);background:var(--surface-3);border-radius:4px;padding:3px 7px;margin-bottom:10px}
+.step-type.type-auto{color:var(--info);background:var(--info-bg)}
+.step-type.type-human{color:var(--warn);background:var(--warn-bg)}
+.step-type.type-approve{color:var(--ok);background:var(--ok-bg)}
+.process-step h3{font-size:14px;line-height:1.55;margin:0 0 7px;font-weight:600}
+.process-step p{font-size:12.5px;line-height:1.75;color:var(--ink-2);margin:0}
+.process-arrow{display:grid;place-items:center;color:var(--ink-4);position:relative}
+.process-arrow::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:1px;background:var(--line)}
+.process-arrow span{position:relative;z-index:1;font-size:15px;line-height:1;background:var(--bg);padding:0 5px}
+.pain-summary{margin-top:16px;padding:13px 16px;border-left:3px solid var(--warn);background:var(--warn-bg);border-radius:0 7px 7px 0;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.pain-summary strong{color:var(--ink)}
+.effect-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.effect-item{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:14px 13px}
+.effect-icon{flex:none;font-family:var(--mono);font-size:10px;color:var(--brand);background:var(--surface-3);border-radius:5px;padding:4px 6px}
+.effect-item strong{display:block;font-size:12.5px;line-height:1.5;margin-bottom:4px}
+.effect-item p{font-size:11.5px;line-height:1.65;color:var(--ink-3);margin:0}
+@media(max-width:960px){.flow-hint{display:block}.effect-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.effect-row{grid-template-columns:1fr}.process-step{padding:16px}}
+
+/* 项目概览：先让面试官快速看懂项目与本人贡献 */
+.project-brief{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 26px}
+.brief-item{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:16px 17px}
+.brief-item b{display:block;font-size:11px;color:var(--ink-4);letter-spacing:.04em;margin-bottom:6px}
+.brief-item span{display:block;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.metric-note{font-size:11.5px;color:var(--ink-4);line-height:1.7;margin:10px 0 0}
+.section-kicker{font-size:12px;color:var(--ink-4);margin:-12px 0 22px}
+@media(max-width:960px){.project-brief{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.project-brief{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+
+<!-- ============================================================ 导航 -->
+<nav class="topnav">
+  <div class="topnav-in">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+      </div>
+      <b>内容审核工作台</b>
+    </div>
+    <div class="navlinks">
+      <a href="#intro">项目介绍</a>
+      <a href="#s1">业务痛点</a>
+      <a href="#s2">工作流程与效果</a>
+      <a href="#s3">产品演示</a>
+    </div>
+    <div class="nav-right">
+      <button class="iconbtn" id="themeSw" title="切换主题" aria-label="切换深浅色">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- ======================================================== 00 项目介绍 -->
+  <section class="hero" id="intro">
+    <div class="hero-flag"><span class="d"></span>个人实践项目 · 页面使用虚构演示数据</div>
+    <h1>AI 辅助 KOC 内容审核工作台：<br>把分散的审核规则转成<em>可执行流程</em></h1>
+    <div class="hero-rule"></div>
+    <p class="hero-sub">
+      面向 KOC 种草图文的 AI 预审工具。将原本分散在 Brief 与补充说明中的审核要求，
+      拆解为结构化检查项与判定锚点；AI 逐项给出状态、判断依据和修改建议，
+      让运营人员更快定位问题，并把需要判断的部分留给人工复核。
+    </p>
+  </section>
+
+  <!-- ======================================================== 01 业务痛点 -->
+  <section id="s1">
+    <div class="sec-label">
+      <span class="n">01</span>
+      <h2>业务痛点：KOC 稿件审核依赖人工串联多个环节</h2>
+    </div>
+    <p class="lead">从稿件收集、信息整理到标准比对和问题沟通，运营需要在微信、Excel 与审核资料之间反复切换，重复操作较多。</p>
+
+    <div class="flow-scroll">
+    <div class="process-flow manual-flow">
+      <div class="process-step">
+        <span class="step-no">01</span>
+        <span class="step-type">稿件收集</span>
+        <h3>微信收集 KOC 稿件</h3>
+        <p>运营从微信接收 KOC 提交的文案与配图。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step">
+        <span class="step-no">02</span>
+        <span class="step-type">手动整理</span>
+        <h3>复制粘贴到 Excel</h3>
+        <p>运营将稿件内容和图片信息整理到对应的 Excel 文档。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step">
+        <span class="step-no">03</span>
+        <span class="step-type">人工审核</span>
+        <h3>逐项比对审核标准</h3>
+        <p>将稿件图文与产品功能清单、Brief 进行比对，判断是否符合要求。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step process-step-last">
+        <span class="step-no">04</span>
+        <span class="step-type">问题沟通</span>
+        <h3>联系 KOC 修改</h3>
+        <p>针对审核不通过的稿件，运营联系 KOC 说明问题并沟通修改。</p>
+      </div>
+    </div>
+    </div>
+    <p class="flow-hint">← 左右滑动查看完整流程 →</p>
+    <div class="pain-summary">
+      <strong>主要耗时来自：</strong>稿件信息重复搬运、人工逐项核对，以及不通过稿件的反复沟通。
+    </div>
+  </section>
+
+  <!-- ======================================================== 02 工作流程与效果 -->
+  <section id="s2">
+    <div class="sec-label">
+      <span class="n">02</span>
+      <h2>工作流程与效果：将重复操作交给工作台与 Agent</h2>
+    </div>
+    <p class="lead">工作台串联稿件同步、AI 预审、状态回写与品牌方平台提交；需要对外提交时，仍由人工确认授权。</p>
+
+    <div class="flow-scroll">
+    <div class="process-flow system-flow">
+      <div class="process-step">
+        <span class="step-no">01</span>
+        <span class="step-type type-auto">自动同步</span>
+        <h3>微信稿件同步至工作台</h3>
+        <p>将微信中的 KOC 稿件自动同步到工作台，减少运营手动复制粘贴。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step">
+        <span class="step-no">02</span>
+        <span class="step-type type-human">运营触发</span>
+        <h3>一键上传，完成 AI 预审</h3>
+        <p>运营一键上传稿件，工作台执行预审，单次预审约 1 分钟。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step">
+        <span class="step-no">03</span>
+        <span class="step-type type-auto">Agent 自动处理</span>
+        <h3>初审状态同步至文档</h3>
+        <p>通用 Agent 将稿件初审状态同步至对应文档，减少人工重复登记。</p>
+      </div>
+      <div class="process-arrow" aria-hidden="true"><span>→</span></div>
+      <div class="process-step process-step-last">
+        <span class="step-no">04</span>
+        <span class="step-type type-approve">人工授权后执行</span>
+        <h3>上传品牌方审核平台</h3>
+        <p>在人工允许的情况下，将稿件上传至品牌方审核平台。</p>
+      </div>
+    </div>
+    </div>
+    <p class="flow-hint">← 左右滑动查看完整流程 →</p>
+
+    <div class="effect-row">
+      <div class="effect-item">
+        <span class="effect-icon">01</span>
+        <div><strong>减少手动搬运</strong><p>稿件从微信自动同步至工作台，减少复制粘贴。</p></div>
+      </div>
+      <div class="effect-item">
+        <span class="effect-icon">02</span>
+        <div><strong>缩短预审时间</strong><p>一键触发 AI 预审，单次约 1 分钟完成。</p></div>
+      </div>
+      <div class="effect-item">
+        <span class="effect-icon">03</span>
+        <div><strong>减少重复登记</strong><p>由通用 Agent 将初审状态同步至文档。</p></div>
+      </div>
+      <div class="effect-item">
+        <span class="effect-icon">04</span>
+        <div><strong>保留人工控制</strong><p>上传品牌方审核平台前，仍需人工允许。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== 03 产品演示 -->
+  <section id="s3">
+    <div class="sec-label">
+      <span class="n">03</span>
+      <h2>产品演示</h2>
+    </div>
+    <p class="lead">
+      点任意格子，旁边会展开该项的判断依据和修改建议。当前页面中的稿件与审核结果均为虚构演示数据；顶部状态按钮为视觉示意，不代表已实现真实筛选。
+    </p>
+
+    <div class="demo-grid">
+      <div>
+        <div class="matrix-card">
+          <div class="matrix-tools">
+            <span class="ttl">审核总览</span>
+            <span class="sp"></span>
+            <div class="seg" id="mxSeg">
+              <button class="on">全部 5</button>
+              <button>需处理 3</button>
+              <button>已通过 2</button>
+            </div>
+          </div>
+          <div class="mx-scroll">
+            <table class="mx">
+              <thead>
+                <tr>
+                  <th class="sl" rowspan="2" style="text-align:left">稿件</th>
+                  <th class="sl2" rowspan="2" style="text-align:left">结论</th>
+                  <th class="lvl core" colspan="4">核心准入</th>
+                  <th class="lvl qual" colspan="8">一般质量</th>
+                  <th class="lvl spec" colspan="1">专项</th>
+                </tr>
+                <tr>
+                  <th>L1-01</th><th>L1-02</th><th>L1-03</th><th>L1-04</th>
+                  <th>L2-01</th><th>L2-02</th><th>L2-03</th><th>L2-04</th>
+                  <th>L2-05</th><th>L2-06</th><th>L2-07</th><th>L2-08</th>
+                  <th>L3-01</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="sl"><span class="sid">A-001</span></td>
+                  <td class="sl2"><span class="pill p-bad"><i></i>退回重写</span></td>
+                  <td><span class="cell pass" title="信息完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="事实准确性 · 通过">✓</span></td>
+                  <td><span class="cell fail sel" data-i="L1-03" title="图文一致性 · 不通过">✕</span></td>
+                  <td><span class="cell na" data-i="L1-04" title="品牌标识露出 · 不适用">–</span></td>
+                  <td><span class="cell pass" title="主题相关性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="话题完整性 · 通过">✓</span></td>
+                  <td><span class="cell fail" data-i="L2-03" title="格式规范性 · 不通过">✕</span></td>
+                  <td><span class="cell pass" title="内容具体性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="语言自然度 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="表达克制性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="竞品表述 · 通过">✓</span></td>
+                  <td><span class="cell wait" data-i="L2-08" title="合规风险 · 待人工核验">!</span></td>
+                  <td><span class="cell pass" title="图片叠加文字 · 通过">✓</span></td>
+                </tr>
+                <tr>
+                  <td class="sl"><span class="sid">A-002</span></td>
+                  <td class="sl2"><span class="pill p-warn"><i></i>修改后使用</span></td>
+                  <td><span class="cell pass" title="信息完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="事实准确性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图文一致性 · 通过">✓</span></td>
+                  <td><span class="cell na" title="品牌标识露出 · 不适用">–</span></td>
+                  <td><span class="cell fail" data-i="L2-01" title="主题相关性 · 不通过">✕</span></td>
+                  <td><span class="cell fail" data-i="L2-02" title="话题完整性 · 不通过">✕</span></td>
+                  <td><span class="cell pass" title="格式规范性 · 通过">✓</span></td>
+                  <td><span class="cell fail" data-i="L2-04" title="内容具体性 · 不通过">✕</span></td>
+                  <td><span class="cell pass" title="语言自然度 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="表达克制性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="竞品表述 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="合规风险 · 通过">✓</span></td>
+                  <td><span class="cell fail" data-i="L3-01" title="图片叠加文字 · 不通过">✕</span></td>
+                </tr>
+                <tr>
+                  <td class="sl"><span class="sid">A-003</span></td>
+                  <td class="sl2"><span class="pill p-warn"><i></i>修改后使用</span></td>
+                  <td><span class="cell pass" title="信息完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="事实准确性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图文一致性 · 通过">✓</span></td>
+                  <td><span class="cell na" title="品牌标识露出 · 不适用">–</span></td>
+                  <td><span class="cell pass" title="主题相关性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="话题完整性 · 通过">✓</span></td>
+                  <td><span class="cell fail" data-i="L2-03" title="格式规范性 · 不通过">✕</span></td>
+                  <td><span class="cell pass" title="内容具体性 · 通过">✓</span></td>
+                  <td><span class="cell fail" data-i="L2-05" title="语言自然度 · 不通过">✕</span></td>
+                  <td><span class="cell fail" data-i="L2-06" title="表达克制性 · 不通过">✕</span></td>
+                  <td><span class="cell pass" title="竞品表述 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="合规风险 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图片叠加文字 · 通过">✓</span></td>
+                </tr>
+                <tr>
+                  <td class="sl"><span class="sid">A-004</span></td>
+                  <td class="sl2"><span class="pill p-ok"><i></i>审核通过</span></td>
+                  <td><span class="cell pass" data-i="L1-01" title="信息完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" data-i="L1-02" title="事实准确性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图文一致性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="品牌标识露出 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="主题相关性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="话题完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="格式规范性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="内容具体性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="语言自然度 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="表达克制性 · 通过">✓</span></td>
+                  <td><span class="cell pass" data-i="L2-07" title="竞品表述 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="合规风险 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图片叠加文字 · 通过">✓</span></td>
+                </tr>
+                <tr>
+                  <td class="sl"><span class="sid">A-005</span></td>
+                  <td class="sl2"><span class="pill p-ok"><i></i>审核通过</span></td>
+                  <td><span class="cell pass" title="信息完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="事实准确性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图文一致性 · 通过">✓</span></td>
+                  <td><span class="cell na" title="品牌标识露出 · 不适用">–</span></td>
+                  <td><span class="cell pass" title="主题相关性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="话题完整性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="格式规范性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="内容具体性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="语言自然度 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="表达克制性 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="竞品表述 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="合规风险 · 通过">✓</span></td>
+                  <td><span class="cell pass" title="图片叠加文字 · 通过">✓</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mx-legend">
+            <span class="k"><span class="cell pass">✓</span>通过</span>
+            <span class="k"><span class="cell fail">✕</span>不通过</span>
+            <span class="k"><span class="cell wait">!</span>待人工核验</span>
+            <span class="k"><span class="cell na">–</span>不适用</span>
+            <span style="margin-left:auto;color:var(--ink-4)">符号定形，颜色辅助</span>
+          </div>
+        </div>
+
+        <div class="rec-video">
+          <div class="rec-video-bar">
+            <div class="lv">
+              <span class="dot"></span>
+              <span class="ttl">运行录屏 · 提交 → 预审 → 结论 → 矩阵联动</span>
+            </div>
+            <span class="tag">DEMO · 自动循环</span>
+          </div>
+          <img class="rec-media" src="koc-audit-demo.gif" alt="KOC 稿件审核工作台运行演示：提交 → 预审 → 结论 → 矩阵联动" />
+          <div class="rec-video-note">
+            用合成稿件真实跑一遍，录制「提交 → 预审 → 13 项结论 → 矩阵联动」的完整闭环。
+            录屏中的文案与截图均为自制演示素材，不含任何真实业务内容。
+          </div>
+        </div>
+      </div>
+
+      <!-- 详情面板 -->
+      <div class="panel" id="detailPanel">
+        <div class="panel-hd">
+          <span class="code" id="dCode">L1-03</span>
+          <h4 id="dName">图文一致性</h4>
+          <span class="cnt" id="dLevel">核心准入</span>
+        </div>
+        <div id="dBody">
+          <span class="pill p-bad" id="dPill"><i></i>不通过</span>
+
+          <span class="fl">问题位置</span>
+          <p style="margin:0;font-family:var(--mono);font-size:11.5px;color:var(--ink-2)">image_02.jpeg</p>
+
+          <span class="fl">对应文案</span>
+          <p class="ev" id="dQuote">第 2 条：某功能玩法超丰富！</p>
+
+          <span class="fl">判断依据</span>
+          <p class="ev" id="dEv">画面为查词页（纵向释义 + 联想词），触发该项的反锚点（非目标功能页），未命中判定锚点 A1，不符合该功能展示要求。</p>
+
+          <span class="fl">修改建议</span>
+          <p class="sg" id="dSg">重新提供符合判定锚点的功能页截图，并在正文补充该功能的具体描述。</p>
+        </div>
+        <p style="margin:15px 0 0;font-size:10.5px;color:var(--ink-4);line-height:1.7;
+                  padding-top:12px;border-top:1px solid var(--line-2)">
+          演示数据 · 具体判定规则属项目资产，此处已抽象化
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /.wrap -->
+
+  <!-- ============================================================ 页脚 -->
+<footer>
+  <div class="wrap">
+    <div class="foot-in">
+      <div class="col">
+        <b>技术栈</b>
+        <span>Python · Streamlit（本地运行）</span>
+        <span>大模型 API（结构化输出）</span>
+        <span>Pydantic 校验 + 兜底补位</span>
+      </div>
+      <div class="col">
+        <b>我的角色</b>
+        <span>需求拆解 · 判定标准设计</span>
+        <span>提示词工程 · 交互与信息架构</span>
+        <span>测试与回归</span>
+      </div>
+      <div class="col">
+        <b>关于 AI 协作</b>
+        <span>代码与界面实现大量使用 AI 辅助</span>
+        <span>审核规则、职责边界、产品取舍与验收判断由我负责</span>
+      </div>
+      <div class="col">
+        <b>本页说明</b>
+        <span>所有稿件、账号、图片均为虚构</span>
+        <span>判定条目已抽象化，不含项目具体规则</span>
+      </div>
+    </div>
+    <div class="foot-note">
+      本页为能力说明用途，展示的是工作台的设计思路与交互形态。
+      出于数据合规要求，页面内不包含任何真实业务稿件内容；
+      13 项审核清单的名称已做通用化处理，仅保留结构复杂度，具体判定锚点属项目资产故未展示。
+    </div>
+  </div>
+</footer>
+
+<script>
+/* 主题切换 */
+(function(){
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem('showcase-theme'); } catch(e){}
+  if (saved) root.setAttribute('data-theme', saved);
+
+  document.getElementById('themeSw').addEventListener('click', function(){
+    var dark = root.getAttribute('data-theme') === 'dark';
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('showcase-theme', next); } catch(e){}
+  });
+})();
+
+/* 矩阵：点格子 → 右侧面板 */
+(function(){
+  var DATA = {
+    'L1-01': {n:'信息完整性', lv:'核心准入',
+      q:'',
+      ev:'正文包含对该类内容的有效描述，主要环节均有覆盖，未发现信息缺失。',
+      sg:'', st:'pass'},
+    'L1-02': {n:'事实准确性', lv:'核心准入',
+      q:'',
+      ev:'文字描述与官方说明一致，未发现实质性事实偏差；表达方式不同但含义一致，不判不通过。',
+      sg:'', st:'pass'},
+    'L1-03': {n:'图文一致性', lv:'核心准入',
+      q:'第 2 条：image_02',
+      ev:'画面为查词页（纵向释义 + 联想词），触发该项的反锚点（非目标功能页），未命中判定锚点 A1，不符合该功能展示要求。',
+      sg:'重新提供符合判定锚点的功能页截图，并在正文补充该功能的具体描述。', st:'fail'},
+    'L1-04': {n:'品牌标识露出', lv:'核心准入',
+      q:'',
+      ev:'全部配图均为应用内截图，不属于设备实拍照片，该项不适用。',
+      sg:'', st:'na'},
+    'L2-01': {n:'主题相关性', lv:'一般质量',
+      q:'',
+      ev:'正文主线与该活动主题存在偏移，约三分之二篇幅在描述无关场景。',
+      sg:'把篇幅收回到核心场景，删减与主题无关的铺垫段落。', st:'fail'},
+    'L2-02': {n:'话题完整性', lv:'一般质量',
+      q:'末尾话题行',
+      ev:'缺少 1 个必带话题，且存在 1 个重复话题。',
+      sg:'补齐必带话题，删除重复项。', st:'fail'},
+    'L2-03': {n:'格式规范性', lv:'一般质量',
+      q:'末尾话题行：#标签#',
+      ev:'话题尾部多一个 #，不符合「单井号作前缀」的格式要求；与正文之间缺少空格分隔。',
+      sg:'改为 #标签，并确保所有话题之间保留一个空格。', st:'fail'},
+    'L2-04': {n:'内容具体性', lv:'一般质量',
+      q:'',
+      ev:'以编号逐条罗列功能，缺少具体使用场景与个人体验，读起来接近产品说明。',
+      sg:'改写为场景叙述，交代使用前后的变化。', st:'fail'},
+    'L2-05': {n:'语言自然度', lv:'一般质量',
+      q:'第 2 条',
+      ev:'直接沿用官方说明的表述方式，口语化不足，与账号既有风格有落差。',
+      sg:'换成更自然的说法，避免照搬说明文字原文。', st:'fail'},
+    'L2-06': {n:'表达克制性', lv:'一般质量',
+      q:'第 1 条',
+      ev:'出现「直接拉满」「超清又清晰」等绝对化表述，对效果作出超出实际依据的保证。',
+      sg:'改为更克制的描述，如「提升不少」「挺清晰」。', st:'fail'},
+    'L2-07': {n:'竞品表述', lv:'一般质量',
+      q:'',
+      ev:'未出现对其他产品、品牌的贬低或不当比较。',
+      sg:'', st:'pass'},
+    'L2-08': {n:'合规风险', lv:'专项',
+      q:'image_01 状态栏图标',
+      ev:'状态栏左侧图标无法确认是否为系统原生标识，需人工核对后再判定。',
+      sg:'人工确认该图标含义；若为第三方应用标识，需更换截图。', st:'wait'},
+    'L3-01': {n:'图片叠加文字', lv:'专项',
+      q:'image_02',
+      ev:'叠加文字描述的是某项功能效果，但画面展示的是另一类页面，二者指向的功能不一致。',
+      sg:'更换与文字指向一致的截图，或删除该条叠加文字。', st:'fail'}
+  };
+  var LEVEL = {'L1':'核心准入','L2':'一般质量','L3':'专项'};
+  var CLS = {fail:'p-bad', pass:'p-ok', wait:'p-warn', na:'p-idle'};
+  var TXT = {fail:'不通过', pass:'通过', wait:'待人工核验', na:'不适用'};
+
+  function render(iid){
+    var d = DATA[iid];
+    if (!d) return;
+    document.getElementById('dCode').textContent = iid;
+    document.getElementById('dName').textContent = d.n;
+    document.getElementById('dLevel').textContent = d.lv || LEVEL[iid.slice(0,2)];
+    var pill = document.getElementById('dPill');
+    pill.className = 'pill ' + (CLS[d.st] || 'p-idle');
+    pill.innerHTML = '<i></i>' + (TXT[d.st] || d.st);
+    document.getElementById('dQuote').textContent = d.q || '—';
+    document.getElementById('dEv').textContent = d.ev;
+    document.getElementById('dSg').textContent = d.sg || '—';
+    document.getElementById('dSg').style.display = d.sg ? '' : 'none';
+  }
+
+  document.querySelectorAll('.cell[data-i]').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('.cell.sel').forEach(function(x){ x.classList.remove('sel'); });
+      c.classList.add('sel');
+      render(c.dataset.i);
+    });
+  });
+
+  document.querySelectorAll('.seg').forEach(function(seg){
+    seg.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click', function(){
+        seg.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
